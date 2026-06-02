@@ -80,8 +80,9 @@ python -m http.server 8000
 5. Click `Present` when all pages are ready.
 6. Allow microphone access when the browser asks.
 7. Select the recognition language, or leave it on `Auto detect`.
-8. Read the visible page aloud. Correctly read words will highlight.
-9. When all words on a page are read, the app automatically advances.
+8. Optionally turn on `Allow to skip text` if omitted words should be accepted.
+9. Read the visible page aloud. Correctly read words will highlight.
+10. When all words on a page are read or skipped, the app automatically advances.
 
 ## Language Detection
 
@@ -115,6 +116,8 @@ listening starts. For this reason, Auto detect uses the page text as the signal.
 - The app stores pages in the browser's `localStorage`, so entries are saved per
   browser and device.
 - Speech matching expects the text to be read in order.
+- When `Allow to skip text` is turned on, omitted words are marked as skipped
+  with a red background if the next spoken word matches later text.
 - Case, accents, and punctuation are ignored for matching, but unusual
   abbreviations or numbers may be recognized differently from how they are
   written.

@@ -327,6 +327,7 @@
   const pageCounter = document.getElementById("page-counter");
   const speechStatus = document.getElementById("speech-status");
   const languageSelect = document.getElementById("language");
+  const allowSkipToggle = document.getElementById("allow-skip");
 
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -950,13 +951,22 @@
       const consumedWords = countExpectedMatch(expected, spokenWords, spokenIndex);
 
       if (consumedWords > 0) {
-        expected.element.classList.add("read");
-        expected.element.classList.remove("current", "preview");
+        markWordRead(expected);
         currentWordIndex += 1;
         spokenIndex += consumedWords;
         updateCurrentWord();
       } else {
-        spokenIndex += 1;
+        const skipMatch = findSkippedTextMatch(spokenWords, spokenIndex);
+
+        if (skipMatch) {
+          markWordsSkipped(currentWordIndex, skipMatch.wordIndex);
+          markWordRead(pageWords[skipMatch.wordIndex]);
+          currentWordIndex = skipMatch.wordIndex + 1;
+          spokenIndex += skipMatch.consumedWords;
+          updateCurrentWord();
+        } else {
+          spokenIndex += 1;
+        }
       }
     }
 
@@ -986,6 +996,33 @@
       } else {
         spokenIndex += 1;
       }
+    }
+  }
+
+  function findSkippedTextMatch(spokenWords, spokenIndex) {
+    if (!allowSkipToggle.checked) return null;
+
+    for (let wordIndex = currentWordIndex + 1; wordIndex < pageWords.length; wordIndex += 1) {
+      const consumedWords = countExpectedMatch(pageWords[wordIndex], spokenWords, spokenIndex);
+
+      if (consumedWords > 0) {
+        return { wordIndex, consumedWords };
+      }
+    }
+
+    return null;
+  }
+
+  function markWordRead(word) {
+    word.element.classList.add("read");
+    word.element.classList.remove("current", "preview", "skipped");
+  }
+
+  function markWordsSkipped(startIndex, endIndex) {
+    for (let index = startIndex; index < endIndex; index += 1) {
+      const word = pageWords[index];
+      word.element.classList.add("skipped");
+      word.element.classList.remove("current", "preview", "read");
     }
   }
 
@@ -1079,13 +1116,19 @@
 
   function updatePresenterStatus() {
     const total = pageWords.length;
-    const read = Math.min(currentWordIndex, total);
+    const completed = Math.min(currentWordIndex, total);
+    const skipped = countSkippedWords();
     pageCounter.textContent = `Page ${presenterPageIndex + 1} of ${pages.length}`;
 
     if (total) {
-      const percent = Math.round((read / total) * 100);
-      setStatus(`${read}/${total} words read (${percent}%) - ${getLanguageModeLabel()}`);
+      const percent = Math.round((completed / total) * 100);
+      const skippedText = skipped ? ` - ${skipped} skipped` : "";
+      setStatus(`${completed}/${total} words complete (${percent}%)${skippedText} - ${getLanguageModeLabel()}`);
     }
+  }
+
+  function countSkippedWords() {
+    return pageWords.filter((word) => word.element.classList.contains("skipped")).length;
   }
 
   function setStatus(message) {
@@ -1096,6 +1139,7 @@
   presentButton.addEventListener("click", enterPresentation);
   toolbar.addEventListener("click", handleToolbarClick);
   editor.addEventListener("input", saveCurrentPage);
+  allowSkipToggle.addEventListener("change", clearPreview);
 
   exitPresenterButton.addEventListener("click", exitPresentation);
   previousPageButton.addEventListener("click", () => goToPresenterPage(presenterPageIndex - 1));
