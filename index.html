@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Read Along Presenter</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="app-shell" id="editor-view">
+      <aside class="page-rail" aria-label="Pages">
+        <div class="rail-header">
+          <h1>Pages</h1>
+          <button class="icon-button" id="add-page" type="button" title="Add page" aria-label="Add page">+</button>
+        </div>
+        <ol class="page-list" id="page-list"></ol>
+      </aside>
+
+      <section class="editor-panel" aria-label="Editor">
+        <header class="topbar">
+          <div class="toolbar" role="toolbar" aria-label="Text formatting">
+            <button type="button" data-command="bold" title="Bold" aria-label="Bold"><strong>B</strong></button>
+            <button type="button" data-command="italic" title="Italic" aria-label="Italic"><em>I</em></button>
+            <button type="button" data-command="underline" title="Underline" aria-label="Underline"><span class="underlined">U</span></button>
+            <span class="divider" aria-hidden="true"></span>
+            <button type="button" data-block="P" title="Paragraph" aria-label="Paragraph">P</button>
+            <button type="button" data-block="H1" title="Heading 1" aria-label="Heading 1">H1</button>
+            <button type="button" data-block="H2" title="Heading 2" aria-label="Heading 2">H2</button>
+            <span class="divider" aria-hidden="true"></span>
+            <button type="button" data-command="insertUnorderedList" title="Bulleted list" aria-label="Bulleted list">UL</button>
+            <button type="button" data-command="insertOrderedList" title="Numbered list" aria-label="Numbered list">OL</button>
+            <button type="button" data-command="formatBlock" data-value="BLOCKQUOTE" title="Quote" aria-label="Quote">"</button>
+            <span class="divider" aria-hidden="true"></span>
+            <button type="button" data-command="createLink" title="Link" aria-label="Link">Link</button>
+            <button type="button" data-command="removeFormat" title="Clear formatting" aria-label="Clear formatting">Clear</button>
+          </div>
+          <div class="actions">
+            <button class="secondary-button" id="delete-page" type="button">Delete</button>
+            <button class="primary-button" id="present" type="button">Present</button>
+          </div>
+        </header>
+
+        <div class="editor-wrap">
+          <div
+            class="html-editor"
+            id="html-editor"
+            contenteditable="true"
+            spellcheck="true"
+            aria-label="Page text"
+            data-placeholder="Start typing this page..."
+          ></div>
+        </div>
+      </section>
+    </main>
+
+    <section class="presenter" id="presenter" aria-label="Presentation" aria-hidden="true">
+      <header class="presenter-bar">
+        <div class="presenter-controls">
+          <button class="icon-button light" id="exit-presenter" type="button" title="Exit" aria-label="Exit">X</button>
+          <button class="icon-button light" id="previous-page" type="button" title="Previous page" aria-label="Previous page">&lt;</button>
+          <button class="icon-button light" id="next-page" type="button" title="Next page" aria-label="Next page">&gt;</button>
+        </div>
+        <div class="presenter-status">
+          <span id="page-counter">Page 1 of 1</span>
+          <span id="speech-status">Ready</span>
+        </div>
+        <div class="presenter-controls">
+          <select id="language" aria-label="Recognition language">
+            <option value="auto" selected>Auto detect</option>
+            <option value="en-US">English (US)</option>
+            <option value="en-GB">English (UK)</option>
+            <option value="id-ID">Indonesian</option>
+            <option value="ms-MY">Malay</option>
+            <option value="es-ES">Spanish</option>
+            <option value="fr-FR">French</option>
+            <option value="de-DE">German</option>
+          </select>
+          <button class="primary-button light" id="toggle-listening" type="button">Listen</button>
+        </div>
+      </header>
+
+      <article class="slide-stage" id="slide-stage"></article>
+    </section>
+
+    <script src="script.js"></script>
+  </body>
+</html>
