@@ -315,7 +315,6 @@
   const pageList = document.getElementById("page-list");
   const editor = document.getElementById("html-editor");
   const addPageButton = document.getElementById("add-page");
-  const deletePageButton = document.getElementById("delete-page");
   const presentButton = document.getElementById("present");
   const toolbar = document.querySelector(".toolbar");
 
@@ -456,6 +455,9 @@
       const button = document.createElement("button");
       const number = document.createElement("span");
       const title = document.createElement("span");
+      const canDeletePage = pages.length > 1;
+
+      item.className = "page-row";
 
       button.type = "button";
       button.className = `page-tab${index === activePageIndex ? " active" : ""}`;
@@ -469,10 +471,22 @@
 
       button.append(number, title);
       item.append(button);
+
+      if (canDeletePage) {
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "delete-page-button";
+        deleteButton.title = `Delete page ${index + 1}`;
+        deleteButton.setAttribute("aria-label", `Delete page ${index + 1}`);
+        deleteButton.addEventListener("click", (event) => {
+          event.stopPropagation();
+          deletePage(index);
+        });
+        item.append(deleteButton);
+      }
+
       pageList.append(item);
     });
-
-    deletePageButton.disabled = pages.length === 1;
   }
 
   function getPageTitle(html, index) {
@@ -505,9 +519,22 @@
     editor.focus();
   }
 
-  function deleteCurrentPage() {
+  function deletePage(index) {
     if (pages.length === 1) return;
-    pages.splice(activePageIndex, 1);
+
+    const title = getPageTitle(pages[index].html, index);
+    const confirmed = window.confirm(`Delete page ${index + 1}: "${title}"?`);
+    if (!confirmed) return;
+
+    saveCurrentPage();
+    pages.splice(index, 1);
+
+    if (activePageIndex > index) {
+      activePageIndex -= 1;
+    } else if (activePageIndex >= pages.length) {
+      activePageIndex = pages.length - 1;
+    }
+
     activePageIndex = Math.max(0, Math.min(activePageIndex, pages.length - 1));
     loadActivePageIntoEditor();
     savePages();
@@ -1066,7 +1093,6 @@
   }
 
   addPageButton.addEventListener("click", addPage);
-  deletePageButton.addEventListener("click", deleteCurrentPage);
   presentButton.addEventListener("click", enterPresentation);
   toolbar.addEventListener("click", handleToolbarClick);
   editor.addEventListener("input", saveCurrentPage);
