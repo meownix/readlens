@@ -1,5 +1,7 @@
 (function () {
   const STORAGE_KEY = "read-along-presenter-pages-v1";
+  const DEFAULT_PAGE_BACKGROUND_COLOR = "#0f1720";
+  const DEFAULT_PAGE_TEXT_COLOR = "#ffffff";
   const WORD_PATTERN = /[\p{L}\p{N}]+(?:['.-][\p{L}\p{N}]+)*/gu;
   const ALLOWED_TAGS = new Set([
     "A",
@@ -317,12 +319,16 @@
   const addPageButton = document.getElementById("add-page");
   const presentButton = document.getElementById("present");
   const toolbar = document.querySelector(".toolbar");
+  const pageBackgroundColorInput = document.getElementById("page-background-color");
+  const pageTextColorInput = document.getElementById("page-text-color");
 
   const presenter = document.getElementById("presenter");
   const slideStage = document.getElementById("slide-stage");
   const exitPresenterButton = document.getElementById("exit-presenter");
   const previousPageButton = document.getElementById("previous-page");
   const nextPageButton = document.getElementById("next-page");
+  const resetPageButton = document.getElementById("reset-page");
+  const fullscreenButton = document.getElementById("toggle-fullscreen");
   const toggleListeningButton = document.getElementById("toggle-listening");
   const pageCounter = document.getElementById("page-counter");
   const speechStatus = document.getElementById("speech-status");
@@ -352,10 +358,7 @@
     try {
       const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
       if (Array.isArray(stored) && stored.length) {
-        return stored.map((page) => ({
-          id: page.id || createId(),
-          html: sanitizeHtml(page.html || ""),
-        }));
+        return stored.map(normalizePage);
       }
     } catch (error) {
       console.warn("Could not load saved pages", error);
@@ -365,8 +368,23 @@
       {
         id: createId(),
         html: "<h1>First page</h1><p>Type your text here, then press Present.</p>",
+        backgroundColor: DEFAULT_PAGE_BACKGROUND_COLOR,
+        textColor: DEFAULT_PAGE_TEXT_COLOR,
       },
     ];
+  }
+
+  function normalizePage(page) {
+    return {
+      id: page.id || createId(),
+      html: sanitizeHtml(page.html || ""),
+      backgroundColor: getSafeColor(page.backgroundColor, DEFAULT_PAGE_BACKGROUND_COLOR),
+      textColor: getSafeColor(page.textColor, DEFAULT_PAGE_TEXT_COLOR),
+    };
+  }
+
+  function getSafeColor(value, fallback) {
+    return /^#[0-9a-f]{6}$/i.test(value || "") ? value : fallback;
   }
 
   function createId() {
@@ -379,6 +397,11 @@
 
   function saveCurrentPage() {
     pages[activePageIndex].html = sanitizeHtml(editor.innerHTML);
+    pages[activePageIndex].backgroundColor = getSafeColor(
+      pageBackgroundColorInput.value,
+      DEFAULT_PAGE_BACKGROUND_COLOR,
+    );
+    pages[activePageIndex].textColor = getSafeColor(pageTextColorInput.value, DEFAULT_PAGE_TEXT_COLOR);
     savePages();
     renderPageList();
   }
@@ -507,17 +530,39 @@
   }
 
   function loadActivePageIntoEditor() {
-    editor.innerHTML = pages[activePageIndex].html;
+    const page = pages[activePageIndex];
+    editor.innerHTML = page.html;
+    pageBackgroundColorInput.value = getSafeColor(page.backgroundColor, DEFAULT_PAGE_BACKGROUND_COLOR);
+    pageTextColorInput.value = getSafeColor(page.textColor, DEFAULT_PAGE_TEXT_COLOR);
+    applyEditorPageColors(page);
   }
 
   function addPage() {
     saveCurrentPage();
-    pages.splice(activePageIndex + 1, 0, { id: createId(), html: "<p></p>" });
+    pages.splice(activePageIndex + 1, 0, {
+      id: createId(),
+      html: "<p></p>",
+      backgroundColor: DEFAULT_PAGE_BACKGROUND_COLOR,
+      textColor: DEFAULT_PAGE_TEXT_COLOR,
+    });
     activePageIndex += 1;
     loadActivePageIntoEditor();
     savePages();
     renderPageList();
     editor.focus();
+  }
+
+  function updateCurrentPageColors() {
+    const page = pages[activePageIndex];
+    page.backgroundColor = getSafeColor(pageBackgroundColorInput.value, DEFAULT_PAGE_BACKGROUND_COLOR);
+    page.textColor = getSafeColor(pageTextColorInput.value, DEFAULT_PAGE_TEXT_COLOR);
+    applyEditorPageColors(page);
+    savePages();
+  }
+
+  function applyEditorPageColors(page) {
+    editor.style.backgroundColor = getSafeColor(page.backgroundColor, DEFAULT_PAGE_BACKGROUND_COLOR);
+    editor.style.color = getSafeColor(page.textColor, DEFAULT_PAGE_TEXT_COLOR);
   }
 
   function deletePage(index) {
@@ -588,6 +633,7 @@
   function exitPresentation() {
     clearTimeout(advanceTimer);
     stopListening({ keepIntent: false });
+    exitPresenterFullscreen();
     presenter.classList.remove("active");
     presenter.setAttribute("aria-hidden", "true");
     editorView.removeAttribute("aria-hidden");
@@ -604,6 +650,7 @@
 
     const page = pages[presenterPageIndex];
     const html = sanitizeHtml(page.html || "");
+    applyPresenterPageColors(page);
 
     if (html.replace(/<[^>]*>/g, "").trim()) {
       slideStage.innerHTML = html;
@@ -676,6 +723,15 @@
 
       textNode.replaceWith(fragment);
     });
+  }
+
+  function applyPresenterPageColors(page) {
+    const backgroundColor = getSafeColor(page.backgroundColor, DEFAULT_PAGE_BACKGROUND_COLOR);
+    const textColor = getSafeColor(page.textColor, DEFAULT_PAGE_TEXT_COLOR);
+
+    presenter.style.backgroundColor = backgroundColor;
+    slideStage.style.backgroundColor = backgroundColor;
+    slideStage.style.color = textColor;
   }
 
   function createPageWord(word, element, isBoldText) {
@@ -915,6 +971,43 @@
     }
   }
 
+  async function toggleFullscreen() {
+    if (!canUseFullscreen()) {
+      setStatus("Fullscreen is not supported in this browser");
+      return;
+    }
+
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await presenter.requestFullscreen();
+      }
+    } catch {
+      setStatus("Fullscreen could not start");
+    }
+
+    updateFullscreenButton();
+  }
+
+  function canUseFullscreen() {
+    return Boolean(presenter.requestFullscreen && document.exitFullscreen);
+  }
+
+  function exitPresenterFullscreen() {
+    if (document.fullscreenElement === presenter && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  function updateFullscreenButton() {
+    const isFullscreen = document.fullscreenElement === presenter;
+    fullscreenButton.disabled = !canUseFullscreen();
+    fullscreenButton.classList.toggle("fullscreen-active", isFullscreen);
+    fullscreenButton.title = isFullscreen ? "Restore display" : "Maximize display";
+    fullscreenButton.setAttribute("aria-label", isFullscreen ? "Restore display" : "Maximize display");
+  }
+
   function handleSpeechResult(event) {
     let interimTranscript = "";
 
@@ -1114,6 +1207,22 @@
     }
   }
 
+  function resetCurrentPresenterPage() {
+    const wasComplete = pageWords.length > 0 && currentWordIndex >= pageWords.length;
+    const shouldResumeListening = listening || wasComplete;
+
+    clearTimeout(advanceTimer);
+    if (listening) {
+      stopListening({ keepIntent: false });
+    }
+
+    renderPresenterPage();
+
+    if (shouldResumeListening && pageWords.length) {
+      startListening();
+    }
+  }
+
   function updatePresenterStatus() {
     const total = pageWords.length;
     const completed = Math.min(currentWordIndex, total);
@@ -1139,11 +1248,15 @@
   presentButton.addEventListener("click", enterPresentation);
   toolbar.addEventListener("click", handleToolbarClick);
   editor.addEventListener("input", saveCurrentPage);
+  pageBackgroundColorInput.addEventListener("input", updateCurrentPageColors);
+  pageTextColorInput.addEventListener("input", updateCurrentPageColors);
   allowSkipToggle.addEventListener("change", clearPreview);
 
   exitPresenterButton.addEventListener("click", exitPresentation);
   previousPageButton.addEventListener("click", () => goToPresenterPage(presenterPageIndex - 1));
   nextPageButton.addEventListener("click", () => goToPresenterPage(presenterPageIndex + 1));
+  resetPageButton.addEventListener("click", resetCurrentPresenterPage);
+  fullscreenButton.addEventListener("click", toggleFullscreen);
   toggleListeningButton.addEventListener("click", toggleListening);
   languageSelect.addEventListener("change", () => {
     resolvePageRecognitionLanguage();
@@ -1160,6 +1273,10 @@
 
     if (event.key === "Escape") {
       exitPresentation();
+    } else if (event.key.toLowerCase() === "f") {
+      toggleFullscreen();
+    } else if (event.key.toLowerCase() === "r") {
+      resetCurrentPresenterPage();
     } else if (event.key === "ArrowRight") {
       goToPresenterPage(presenterPageIndex + 1);
     } else if (event.key === "ArrowLeft") {
@@ -1167,6 +1284,9 @@
     }
   });
 
+  document.addEventListener("fullscreenchange", updateFullscreenButton);
+
+  updateFullscreenButton();
   loadActivePageIntoEditor();
   renderPageList();
 })();

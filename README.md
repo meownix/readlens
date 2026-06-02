@@ -76,13 +76,16 @@ python -m http.server 8000
 1. Open `http://localhost:8000/` in Chrome or another supported browser.
 2. Enter text in the editor.
 3. Use the formatting toolbar for headings, bold, italic, lists, links, and quotes.
-4. Click `+` to add more pages.
-5. Click `Present` when all pages are ready.
-6. Allow microphone access when the browser asks.
-7. Select the recognition language, or leave it on `Auto detect`.
-8. Optionally turn on `Allow to skip text` if omitted words should be accepted.
-9. Read the visible page aloud. Correctly read words will highlight.
-10. When all words on a page are read or skipped, the app automatically advances.
+4. Set the page background and text colors if this page needs custom display colors.
+5. Click `+` to add more pages.
+6. Click `Present` when all pages are ready.
+7. Allow microphone access when the browser asks.
+8. Select the recognition language, or leave it on `Auto detect`.
+9. Optionally turn on `Allow to skip text` if omitted words should be accepted.
+10. Click the maximize display button, or press `F`, to show the presenter like a slideshow.
+11. Click the clear highlights button, or press `R`, to repeat the current page.
+12. Read the visible page aloud. Correctly read words will highlight.
+13. When all words on a page are read or skipped, the app automatically advances.
 
 ## Language Detection
 
@@ -113,15 +116,19 @@ listening starts. For this reason, Auto detect uses the page text as the signal.
 
 - Use `localhost`; do not open `index.html` directly as a `file://` URL.
 - Browser speech recognition requires microphone permission.
+- Fullscreen mode requires browser support and must be started from a user click
+  or keyboard action.
 - The app stores pages in the browser's `localStorage`, so entries are saved per
   browser and device.
+- Page background and text colors are saved per page and are applied in the
+  editor preview and presentation display.
 - Speech matching expects the text to be read in order.
 - When `Allow to skip text` is turned on, omitted words are marked as skipped
   with a red background if the next spoken word matches later text.
 - Case, accents, and punctuation are ignored for matching, but unusual
   abbreviations or numbers may be recognized differently from how they are
   written.
-- Acronyms can be matched as spoken letters when they are written as one
+- Acronyms can be matched as spoken letters when they are written as one bold,
   all-caps word, such as `CLI`, `API`, or `HTML`. Currently works for English
   text only.
 - For best auto-detection, keep each page mostly in one language.

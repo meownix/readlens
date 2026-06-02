@@ -34,6 +34,16 @@
             <button type="button" data-command="createLink" title="Link" aria-label="Link">Link</button>
             <button type="button" data-command="removeFormat" title="Clear formatting" aria-label="Clear formatting">Clear</button>
           </div>
+          <div class="page-style-controls" aria-label="Page colors">
+            <label class="color-control">
+              <span>Background</span>
+              <input id="page-background-color" type="color" value="#0f1720">
+            </label>
+            <label class="color-control">
+              <span>Text</span>
+              <input id="page-text-color" type="color" value="#ffffff">
+            </label>
+          </div>
           <div class="actions">
             <button class="primary-button" id="present" type="button">Present</button>
           </div>
@@ -58,6 +68,12 @@
           <button class="icon-button light" id="exit-presenter" type="button" title="Exit" aria-label="Exit">X</button>
           <button class="icon-button light" id="previous-page" type="button" title="Previous page" aria-label="Previous page">&lt;</button>
           <button class="icon-button light" id="next-page" type="button" title="Next page" aria-label="Next page">&gt;</button>
+          <button class="icon-button light reset-page-button" id="reset-page" type="button" title="Clear highlights" aria-label="Clear highlights">
+            <span class="reset-icon" aria-hidden="true"></span>
+          </button>
+          <button class="icon-button light fullscreen-button" id="toggle-fullscreen" type="button" title="Maximize display" aria-label="Maximize display">
+            <span class="fullscreen-icon" aria-hidden="true"></span>
+          </button>
         </div>
         <div class="presenter-status">
           <span id="page-counter">Page 1 of 1</span>
