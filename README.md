@@ -118,6 +118,9 @@ listening starts. For this reason, Auto detect uses the page text as the signal.
 - Case, accents, and punctuation are ignored for matching, but unusual
   abbreviations or numbers may be recognized differently from how they are
   written.
+- Acronyms can be matched as spoken letters when they are written as one
+  all-caps word, such as `CLI`, `API`, or `HTML`. Currently works for English
+  text only.
 - For best auto-detection, keep each page mostly in one language.
 
 ## Troubleshooting

@@ -22,6 +22,34 @@
     "UL",
   ]);
   const DROP_TAGS = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "META", "LINK"]);
+  const LETTER_SPOKEN_ALIASES = {
+    a: new Set(["a", "ay"]),
+    b: new Set(["b", "be", "bee"]),
+    c: new Set(["c", "sea", "see"]),
+    d: new Set(["d", "dee"]),
+    e: new Set(["e", "ee"]),
+    f: new Set(["f", "eff"]),
+    g: new Set(["g", "gee"]),
+    h: new Set(["h", "aitch", "haitch"]),
+    i: new Set(["i", "eye"]),
+    j: new Set(["j", "jay"]),
+    k: new Set(["k", "kay"]),
+    l: new Set(["l", "el"]),
+    m: new Set(["m", "em"]),
+    n: new Set(["n", "en"]),
+    o: new Set(["o", "oh"]),
+    p: new Set(["p", "pee"]),
+    q: new Set(["q", "cue", "queue"]),
+    r: new Set(["r", "ar", "are"]),
+    s: new Set(["s", "ess"]),
+    t: new Set(["t", "tea", "tee"]),
+    u: new Set(["u", "you"]),
+    v: new Set(["v", "vee"]),
+    w: new Set(["w"]),
+    x: new Set(["x", "ex"]),
+    y: new Set(["y", "why"]),
+    z: new Set(["z", "zed", "zee"]),
+  };
   const LANGUAGE_LABELS = {
     auto: "Auto detect",
     "en-US": "English (US)",
@@ -592,6 +620,7 @@
 
     textNodes.forEach((textNode) => {
       const text = textNode.nodeValue;
+      const isBoldText = isBoldNode(textNode);
       const fragment = document.createDocumentFragment();
       let lastIndex = 0;
 
@@ -608,7 +637,7 @@
         span.className = "spoken-word";
         span.dataset.wordIndex = String(pageWords.length);
         span.textContent = word;
-        pageWords.push({ original: word, normalized: normalizeWord(word), element: span });
+        pageWords.push(createPageWord(word, span, isBoldText));
         fragment.append(span);
         lastIndex = index + word.length;
       }
@@ -619,6 +648,27 @@
 
       textNode.replaceWith(fragment);
     });
+  }
+
+  function createPageWord(word, element, isBoldText) {
+    const normalized = normalizeWord(word);
+    const isAcronym = isBoldText && isAllCapsAcronym(word);
+
+    return {
+      original: word,
+      normalized,
+      element,
+      isAcronym,
+      acronymLetters: isAcronym ? normalized.split("") : [],
+    };
+  }
+
+  function isBoldNode(textNode) {
+    return Boolean(textNode.parentElement && textNode.parentElement.closest("b,strong"));
+  }
+
+  function isAllCapsAcronym(word) {
+    return /^[A-Z]{2,}$/.test(word);
   }
 
   function normalizeWord(word) {
@@ -866,18 +916,22 @@
     if (!pageWords.length || currentWordIndex >= pageWords.length) return;
 
     const spokenWords = wordsFromTranscript(transcript);
+    let spokenIndex = 0;
 
-    spokenWords.forEach((spokenWord) => {
-      if (!spokenWord || currentWordIndex >= pageWords.length) return;
-
+    while (spokenIndex < spokenWords.length && currentWordIndex < pageWords.length) {
       const expected = pageWords[currentWordIndex];
-      if (spokenWord === expected.normalized) {
+      const consumedWords = countExpectedMatch(expected, spokenWords, spokenIndex);
+
+      if (consumedWords > 0) {
         expected.element.classList.add("read");
         expected.element.classList.remove("current", "preview");
         currentWordIndex += 1;
+        spokenIndex += consumedWords;
         updateCurrentWord();
+      } else {
+        spokenIndex += 1;
       }
-    });
+    }
 
     updatePresenterStatus();
 
@@ -891,15 +945,53 @@
     if (!transcript.trim()) return;
 
     let previewIndex = currentWordIndex;
-    wordsFromTranscript(transcript).forEach((spokenWord) => {
-      if (previewIndex >= pageWords.length) return;
+    const spokenWords = wordsFromTranscript(transcript);
+    let spokenIndex = 0;
 
+    while (spokenIndex < spokenWords.length && previewIndex < pageWords.length) {
       const expected = pageWords[previewIndex];
-      if (spokenWord === expected.normalized) {
+      const consumedWords = countExpectedMatch(expected, spokenWords, spokenIndex);
+
+      if (consumedWords > 0) {
         expected.element.classList.add("preview");
         previewIndex += 1;
+        spokenIndex += consumedWords;
+      } else {
+        spokenIndex += 1;
       }
-    });
+    }
+  }
+
+  function countExpectedMatch(expected, spokenWords, startIndex) {
+    const spokenWord = spokenWords[startIndex];
+    if (!spokenWord) return 0;
+
+    if (spokenWord === expected.normalized) {
+      return 1;
+    }
+
+    if (!expected.isAcronym) {
+      return 0;
+    }
+
+    return countAcronymLetterMatch(expected, spokenWords, startIndex);
+  }
+
+  function countAcronymLetterMatch(expected, spokenWords, startIndex) {
+    if (startIndex + expected.acronymLetters.length > spokenWords.length) {
+      return 0;
+    }
+
+    const matchedAllLetters = expected.acronymLetters.every((letter, offset) =>
+      spokenTokenMatchesLetter(spokenWords[startIndex + offset], letter),
+    );
+
+    return matchedAllLetters ? expected.acronymLetters.length : 0;
+  }
+
+  function spokenTokenMatchesLetter(spokenWord, letter) {
+    const aliases = LETTER_SPOKEN_ALIASES[letter];
+    return aliases ? aliases.has(spokenWord) : spokenWord === letter;
   }
 
   function clearPreview() {
